@@ -455,6 +455,21 @@ public:
 		const FTurboSequence_AnimPlaySettings_Lf& AnimSettings
 	);
 
+	UFUNCTION(BlueprintCallable, Category="Turbo Sequence",
+		meta=(Keywords="Turbo, Sequence, TS, Set, Animation, Bone, Pose"))
+	static bool SetBonePose_RawID_Concurrent(
+		int32 MeshID,
+		const TArray<FTurboSequence_ManualBonePose>& BonePoses);
+
+	UFUNCTION(BlueprintCallable, Category="Turbo Sequence",
+		meta=(Keywords="Turbo, Sequence, TS, Set, Animation, Bone, Pose"))
+	static bool SetBonePose_Concurrent(
+		const FTurboSequence_MinimalMeshData_Lf& MeshData,
+		const TArray<FTurboSequence_ManualBonePose>& BonePoses);
+
+	UFUNCTION(BlueprintCallable, Category="Turbo Sequence",
+		meta=(Keywords="Turbo, Sequence, TS, Set, Animation, Bone, Pose, Clear"))
+	static void ClearBonePose_RawID_Concurrent(int32 MeshID);
 
 	// /**
  // * Gets all Animations Playing right now on the character as an animation collection array

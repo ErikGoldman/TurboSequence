@@ -2700,3 +2700,69 @@ bool ATurboSequence_Manager_Lf::SetTransitionTsMeshToUEMesh_Concurrent(const int
 
 	return true;
 }
+
+bool ATurboSequence_Manager_Lf::SetBonePose_RawID_Concurrent(
+	int32 MeshID,
+	const TArray<FTurboSequence_ManualBonePose> &BonePoses)
+{
+	if (!GlobalLibrary.RuntimeSkinnedMeshes.Contains(MeshID) || BonePoses.Num() == 0)
+		return false;
+
+	FSkinnedMeshRuntime_Lf& Runtime = GlobalLibrary.RuntimeSkinnedMeshes[MeshID];
+	if (!IsValid(Runtime.DataAsset)) return false;
+
+	const FSkinnedMeshReference_Lf& Reference = GlobalLibrary.PerReferenceData[Runtime.DataAsset];
+	const FReferenceSkeleton& RefSkel = FTurboSequence_Utility_Lf::GetReferenceSkeleton(Reference.DataAsset);
+
+	// one lock for the whole batch
+	FScopeLock Lock(&Instance->GetThreadContext()->CriticalSection);
+
+	bool bAny = false;
+	for (const FTurboSequence_ManualBonePose &W : BonePoses)
+	{
+		const FName& BoneName = W.BoneName;
+		int32 BoneIndex = FTurboSequence_Utility_Lf::GetSkeletonBoneIndex(RefSkel, BoneName);
+		if (!FTurboSequence_Utility_Lf::GetSkeletonIsValidIndex(RefSkel, BoneIndex)) continue;
+
+		// match existing single-bone API behavior for space conversion
+		FTransform BoneXf = W.Transform;
+
+		// Let the existing helper do the heavy lifting/space conversion & flags
+		if (FTurboSequence_Utility_Lf::SetIKTransform(BoneXf, BoneIndex, Runtime, Reference,
+			Instance->GetThreadContext()->CriticalSection, W.Space))
+		{
+			bAny = true;
+			Runtime.bIKDataInUse = true;
+		}
+	}
+
+	return bAny;
+}
+
+bool ATurboSequence_Manager_Lf::SetBonePose_Concurrent(
+	const FTurboSequence_MinimalMeshData_Lf& MeshData,
+	const TArray<FTurboSequence_ManualBonePose>& BonePoses)
+{
+	if (!MeshData.IsMeshDataValid()) return false;
+
+	bool bOK = SetBonePose_RawID_Concurrent(MeshData.RootMotionMeshID, BonePoses);
+	for (int32 MeshID : MeshData.CustomizableMeshIDs)
+	{
+		// best-effort: if a child mesh misses a bone, we just skip it
+		SetBonePose_RawID_Concurrent(MeshID, BonePoses);
+	}
+	return bOK;
+}
+
+void ATurboSequence_Manager_Lf::ClearBonePose_RawID_Concurrent(int32 MeshID)
+{
+	if (!GlobalLibrary.RuntimeSkinnedMeshes.Contains(MeshID)) return;
+	FSkinnedMeshRuntime_Lf& Runtime = GlobalLibrary.RuntimeSkinnedMeshes[MeshID];
+
+	FScopeLock Lock(&Instance->GetThreadContext()->CriticalSection);
+	for (auto& It : Runtime.IKData)
+	{
+		It.Value.bIsInUsingWriteDataThisFrame = false;
+	}
+	Runtime.bIKDataInUse = false;
+}

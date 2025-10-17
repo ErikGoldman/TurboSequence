@@ -52,6 +52,14 @@ enum class ETurboSequence_IsAnimatedOverride_Lf : uint8
 	IsNotAnimated
 };
 
+UENUM(BlueprintType)
+enum class ETurboSequence_TransformSpace_Lf : uint8
+{
+	BoneSpace,
+	ComponentSpace,
+	WorldSpace
+};
+
 UCLASS(BlueprintType)
 class TURBOSEQUENCE_LF_API UTurboSequence_ThreadContext_Lf : public UObject
 {
@@ -288,6 +296,15 @@ public:
 	}
 };
 
+USTRUCT(BlueprintType)
+struct TURBOSEQUENCE_LF_API FTurboSequence_ManualBonePose
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) FName BoneName;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) FTransform Transform = FTransform::Identity;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) TEnumAsByte<EBoneSpaces::Type> Space = EBoneSpaces::ComponentSpace;
+};
 
 USTRUCT(BlueprintType)
 struct TURBOSEQUENCE_LF_API FTurboSequence_MeshMetaData_Lf
@@ -473,15 +490,6 @@ struct TURBOSEQUENCE_LF_API FTurboSequence_PoseCurveData_Lf
 	{
 		return IsValid(CurveAnimation);
 	}
-};
-
-
-UENUM(BlueprintType)
-enum class ETurboSequence_TransformSpace_Lf : uint8
-{
-	BoneSpace,
-	ComponentSpace,
-	WorldSpace
 };
 
 USTRUCT(BlueprintType)
